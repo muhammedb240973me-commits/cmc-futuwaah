@@ -17,19 +17,6 @@ export default function App() {
           <p className="font-medium text-slate-700">
             Futuwaah Circle CMC • SSF Calicut Medical College Unit
           </p>
-          <div className="flex items-center justify-center gap-4">
-            <Link to="/" className="hover:text-teal-800">
-              Registration
-            </Link>
-            <span>•</span>
-            <Link to="/responses" className="hover:text-teal-800">
-              Organizer: Responses
-            </Link>
-            <span>•</span>
-            <Link to="/topics" className="hover:text-teal-800">
-              Organizer: Topics &amp; Doubts
-            </Link>
-          </div>
         </footer>
       </div>
     </BrowserRouter>
