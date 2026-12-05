@@ -511,19 +511,6 @@ export default function Home() {
                 Dinner: {registeredData.dinner_needed ? 'Yes' : 'No'}
               </span>
             </div>
-
-            {/* Join WhatsApp Group Button */}
-            <div className="pt-2">
-              <a
-                href={whatsappUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full bg-[#1fa855] hover:bg-[#198f48] text-white font-semibold py-3.5 px-5 rounded-2xl flex items-center justify-center gap-2.5 shadow-sm transition"
-              >
-                <MessageCircle className="w-5 h-5" />
-                Join Futuwaah Circle WhatsApp Group
-              </a>
-            </div>
           </div>
         )}
       </main>
