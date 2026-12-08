@@ -1,6 +1,13 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Download, RefreshCw, Search, Users, Utensils } from 'lucide-react'
+import {
+  Download,
+  RefreshCw,
+  Search,
+  Users,
+  Utensils,
+  UserCheck,
+} from 'lucide-react'
 import { supabase } from '../lib/supabase'
 import PasscodeGate from '../components/PasscodeGate'
 
@@ -10,6 +17,7 @@ export default function Responses() {
   const [search, setSearch] = useState('')
   const [dinnerFilter, setDinnerFilter] = useState('all')
   const [genderFilter, setGenderFilter] = useState('all')
+  const [checkinFilter, setCheckinFilter] = useState('all')
 
   const fetchResponses = async () => {
     setLoading(true)
@@ -43,9 +51,15 @@ export default function Responses() {
     const matchesGender =
       genderFilter === 'all' || r.gender === genderFilter
 
-    return matchesText && matchesDinner && matchesGender
+    const matchesCheckin =
+      checkinFilter === 'all' ||
+      (checkinFilter === 'yes' && r.checked_in) ||
+      (checkinFilter === 'no' && !r.checked_in)
+
+    return matchesText && matchesDinner && matchesGender && matchesCheckin
   })
 
+  const checkedInCount = rows.filter((r) => r.checked_in).length
   const dinnerYes = rows.filter((r) => r.dinner_needed).length
   const maleCount = rows.filter((r) => r.gender === 'Male').length
   const femaleCount = rows.filter((r) => r.gender === 'Female').length
@@ -59,6 +73,8 @@ export default function Responses() {
       'Gender',
       'Native Place',
       'Dinner Required',
+      'Checked In',
+      'Checked In At',
       'Session Expectations',
       'Suggested Topics',
       'Questions or Suggestions',
@@ -75,6 +91,8 @@ export default function Responses() {
           `"${r.gender || ''}"`,
           `"${(r.native_place || '').replace(/"/g, '""')}"`,
           r.dinner_needed ? 'Yes' : 'No',
+          r.checked_in ? 'Yes' : 'No',
+          `"${r.checked_in_at ? new Date(r.checked_in_at).toLocaleString() : ''}"`,
           `"${(r.expectations || '').replace(/"/g, '""')}"`,
           `"${(r.suggested_topics || '').replace(/"/g, '""')}"`,
           `"${(r.questions_suggestions || '').replace(/"/g, '""')}"`,
@@ -100,7 +118,7 @@ export default function Responses() {
               SSF CMC Organizer Portal
             </p>
             <h1 className="text-2xl font-bold text-slate-900">
-              Registration Responses
+              Registration &amp; Attendance Responses
             </h1>
           </div>
 
@@ -128,7 +146,7 @@ export default function Responses() {
         </div>
 
         {/* Summary Cards */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 sm:gap-4">
           <div className="bg-white border border-slate-200 rounded-2xl p-4">
             <p className="text-xs text-slate-500 flex items-center gap-1.5">
               <Users className="w-3.5 h-3.5 text-teal-700" /> Total Registered
@@ -137,11 +155,19 @@ export default function Responses() {
               {rows.length}
             </p>
           </div>
-          <div className="bg-white border border-slate-200 rounded-2xl p-4">
-            <p className="text-xs text-slate-500 flex items-center gap-1.5">
-              <Utensils className="w-3.5 h-3.5 text-emerald-700" /> Dinner: Yes
+          <div className="bg-white border border-emerald-200 rounded-2xl p-4">
+            <p className="text-xs text-emerald-700 font-medium flex items-center gap-1.5">
+              <UserCheck className="w-3.5 h-3.5" /> Checked In
             </p>
             <p className="text-2xl font-bold text-emerald-700 mt-1">
+              {checkedInCount}
+            </p>
+          </div>
+          <div className="bg-white border border-slate-200 rounded-2xl p-4">
+            <p className="text-xs text-slate-500 flex items-center gap-1.5">
+              <Utensils className="w-3.5 h-3.5 text-amber-600" /> Dinner: Yes
+            </p>
+            <p className="text-2xl font-bold text-slate-900 mt-1">
               {dinnerYes}
             </p>
           </div>
@@ -171,6 +197,15 @@ export default function Responses() {
               className="w-full pl-10 pr-4 py-2 rounded-xl border border-slate-300 bg-white text-sm focus:border-teal-700 focus:outline-none"
             />
           </div>
+          <select
+            value={checkinFilter}
+            onChange={(e) => setCheckinFilter(e.target.value)}
+            className="rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm"
+          >
+            <option value="all">All Attendance</option>
+            <option value="yes">Checked In</option>
+            <option value="no">Not Checked In</option>
+          </select>
           <select
             value={genderFilter}
             onChange={(e) => setGenderFilter(e.target.value)}
@@ -204,18 +239,19 @@ export default function Responses() {
                   <th className="py-3 px-4">Gender</th>
                   <th className="py-3 px-4">Native Place</th>
                   <th className="py-3 px-4">Dinner</th>
+                  <th className="py-3 px-4">Attendance</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {loading ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={8} className="py-8 text-center text-slate-400">
                       Loading responses...
                     </td>
                   </tr>
                 ) : filtered.length === 0 ? (
                   <tr>
-                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                    <td colSpan={8} className="py-8 text-center text-slate-400">
                       No matching registrations found.
                     </td>
                   </tr>
@@ -243,11 +279,22 @@ export default function Responses() {
                         <span
                           className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                             r.dinner_needed
-                              ? 'bg-emerald-100 text-emerald-800'
+                              ? 'bg-amber-100 text-amber-800'
                               : 'bg-slate-100 text-slate-600'
                           }`}
                         >
                           {r.dinner_needed ? 'Yes' : 'No'}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4">
+                        <span
+                          className={`inline-block px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                            r.checked_in
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-slate-100 text-slate-500'
+                          }`}
+                        >
+                          {r.checked_in ? 'Checked In' : 'Pending'}
                         </span>
                       </td>
                     </tr>
